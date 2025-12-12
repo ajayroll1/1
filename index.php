@@ -1147,7 +1147,7 @@ $totalInstructors = 500;
             showVerifyModal('loading', null);
 
             // Fetch certificate data
-            fetch(`api/verify_certificate.php?certificate_id=${encodeURIComponent(certificateId)}`)
+            fetch(`verify_certificate.php?certificate_id=${encodeURIComponent(certificateId)}`)
                 .then(response => response.json())
                 .then(data => {
                     if (data.success && data.verified) {

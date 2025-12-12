@@ -9,7 +9,7 @@
             <li><a href="#about">About</a></li>
         </ul>
         <div class="nav-buttons">
-            <a href="admin/login.php" class="btn btn-login">Log in</a>
+            <a href="login.php" class="btn btn-login">Log in</a>
             <!-- <a href="#" class="btn btn-signup">Sign up</a> -->
         </div>
     </div>
