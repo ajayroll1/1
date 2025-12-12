@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-require_once '../config/database.php';
+require_once 'database.php';
 
 $certificate_id = trim($_GET['certificate_id'] ?? '');
 
@@ -19,9 +19,9 @@ $stmt->bind_param("s", $certificate_id);
 $stmt->execute();
 $result = $stmt->get_result();
 
-if ($result->num_rows > 0) {
-    $certificate = $result->fetch_assoc();
-    
+$certificate = $result->fetch_assoc();
+
+if ($certificate) {
     echo json_encode([
         'success' => true,
         'verified' => true,

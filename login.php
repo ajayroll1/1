@@ -1,7 +1,16 @@
 <?php
+// Start output buffering to prevent header issues
+ob_start();
+
+// Check MySQLi extension before proceeding
+if (!extension_loaded('mysqli')) {
+    ob_end_clean();
+    die("FATAL ERROR: MySQLi extension is not loaded on this server. Please contact your hosting provider to enable the MySQLi PHP extension.");
+}
+
 session_start();
-require_once '../config/database.php';
-require_once '../config/init_database.php';
+require_once 'database.php';
+require_once 'init_database.php';
 
 $error = "";
 
@@ -10,32 +19,37 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $password = $_POST['password'] ?? '';
     
     if (!empty($email) && !empty($password)) {
-        $conn = getDBConnection();
-        
-        $stmt = $conn->prepare("SELECT id, email, password, name FROM admins WHERE email = ?");
-        $stmt->bind_param("s", $email);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        
-        if ($result->num_rows > 0) {
+        try {
+            $conn = getDBConnection();
+            
+            $stmt = $conn->prepare("SELECT id, email, password, name FROM admins WHERE email = ?");
+            $stmt->bind_param("s", $email);
+            $stmt->execute();
+            $result = $stmt->get_result();
+            
             $admin = $result->fetch_assoc();
             
-            if (password_verify($password, $admin['password'])) {
+            if ($admin && $password === $admin['password']) {
                 $_SESSION['admin_logged_in'] = true;
                 $_SESSION['admin_id'] = $admin['id'];
                 $_SESSION['admin_email'] = $admin['email'];
                 $_SESSION['admin_name'] = $admin['name'];
+                $stmt->close();
+                $conn->close();
+                
+                // Clear output buffer before redirect
+                ob_end_clean();
                 header('Location: dashboard.php');
                 exit;
             } else {
                 $error = "Invalid email or password!";
             }
-        } else {
-            $error = "Invalid email or password!";
+            
+            $stmt->close();
+            $conn->close();
+        } catch (Exception $e) {
+            $error = "Login failed. Please try again.";
         }
-        
-        $stmt->close();
-        $conn->close();
     } else {
         $error = "Please enter both email and password!";
     }
@@ -164,6 +178,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         <?php if ($error): ?>
             <div class="error-message"><?php echo htmlspecialchars($error); ?></div>
         <?php endif; ?>
+        
+        <?php if (isset($_GET['debug']) && $_GET['debug'] == '1'): ?>
+            <div style="background: #e7f3ff; padding: 15px; border-radius: 4px; margin-bottom: 20px; font-size: 0.9rem;">
+                <strong>Debug Info:</strong><br>
+                Database: <code>pages</code> (MySQL)<br>
+                Current Admin Email: <code>ajaymahto@gmail.com</code>
+            </div>
+        <?php endif; ?>
 
         <form method="POST" action="">
             <div class="form-group">
@@ -180,13 +202,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         </form>
         
         <div style="margin-top: 20px; padding: 15px; background: #e7f3ff; border-radius: 4px; font-size: 0.9rem;">
-            <strong>Default Login:</strong><br>
-            Email: <code>admin@learnhub.com</code><br>
-            Password: <code>Admin@123</code>
+            <strong>Current Admin Login:</strong><br>
+            Email: <code>ajaymahto@gmail.com</code><br>
+            Password: <code>7992300726</code>
         </div>
 
         <div class="back-link">
-            <a href="../index.php">← Back to Home</a>
+            <a href="index.php">← Back to Home</a>
         </div>
     </div>
 </body>

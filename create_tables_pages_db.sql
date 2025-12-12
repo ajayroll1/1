@@ -1,11 +1,15 @@
 -- Database: pages
 -- Create all tables for certificates creation web app
 -- Generated on: 2025-12-10
+-- 
+-- NOTE: This project uses MySQL database.
+-- Tables are automatically created by init_database.php when the application runs.
+-- 
+-- If you need to create tables manually, run this SQL file or use init_database.php
 
+-- MySQL Syntax:
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 SET time_zone = "+00:00";
-
--- Use the pages database
 USE `pages`;
 
 -- --------------------------------------------------------

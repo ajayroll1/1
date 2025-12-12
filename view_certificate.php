@@ -1,7 +1,7 @@
 <?php
 session_start();
-require_once '../config/database.php';
-require_once '../config/init_database.php';
+require_once 'database.php';
+require_once 'init_database.php';
 
 // Check if admin is logged in
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
@@ -17,13 +17,15 @@ $stmt->bind_param("s", $certificate_id);
 $stmt->execute();
 $result = $stmt->get_result();
 
-if ($result->num_rows === 0) {
+$certificate = $result->fetch_assoc();
+
+if (!$certificate) {
+    $stmt->close();
     $conn->close();
     header('Location: dashboard.php');
     exit;
 }
 
-$certificate = $result->fetch_assoc();
 $stmt->close();
 $conn->close();
 ?>

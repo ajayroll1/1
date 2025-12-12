@@ -1,15 +1,25 @@
 <?php
+// Start output buffering
+ob_start();
+
 session_start();
-require_once '../config/database.php';
-require_once '../config/init_database.php';
 
 // Check if admin is logged in
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
+    ob_end_clean();
     header('Location: login.php');
     exit;
 }
 
-$conn = getDBConnection();
+require_once 'database.php';
+require_once 'init_database.php';
+
+try {
+    $conn = getDBConnection();
+} catch (Exception $e) {
+    ob_end_clean();
+    die("Database connection failed. Please contact administrator.");
+}
 
 // Handle certificate creation
 $success_message = "";
@@ -32,16 +42,17 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['action']) && $_POST['a
         if ($stmt->execute()) {
             // Store short professional success message in session
             $_SESSION['success_message'] = "Certificate issued successfully! ID: " . $certificate_id;
+            $stmt->close();
             
             // Redirect to prevent form resubmission
             header('Location: dashboard.php?success=1');
             exit;
         } else {
             $_SESSION['error_message'] = "❌ Error creating certificate: " . $conn->error;
+            $stmt->close();
             header('Location: dashboard.php?error=1');
             exit;
         }
-        $stmt->close();
     } else {
         $_SESSION['error_message'] = "Please fill all required fields!";
         header('Location: dashboard.php?error=1');
@@ -89,6 +100,9 @@ $certificates = [];
 while ($row = $certificates_result->fetch_assoc()) {
     $certificates[] = $row;
 }
+
+// Get only 5 most recent certificates for recent section
+$recent_certificates = array_slice($certificates, 0, 5);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -138,6 +152,8 @@ while ($row = $certificates_result->fetch_assoc()) {
             gap: 1rem;
             align-items: center;
             flex-wrap: wrap;
+            flex: 1;
+            justify-content: flex-end;
         }
 
         .btn {
@@ -613,13 +629,8 @@ while ($row = $certificates_result->fetch_assoc()) {
             }
             
             .search-box input {
-                padding: 0.75rem 0.875rem 0.75rem 2.5rem;
+                padding: 0.75rem 0.875rem;
                 font-size: 0.9rem;
-            }
-            
-            .search-icon {
-                left: 0.875rem;
-                font-size: 1rem;
             }
             
             .pagination-container {
@@ -982,7 +993,7 @@ while ($row = $certificates_result->fetch_assoc()) {
 
         .search-box input {
             width: 100%;
-            padding: 0.875rem 1rem 0.875rem 2.75rem;
+            padding: 0.875rem 1rem;
             border: 1px solid #d1d7dc;
             border-radius: 8px;
             font-size: 0.95rem;
@@ -993,16 +1004,6 @@ while ($row = $certificates_result->fetch_assoc()) {
             outline: none;
             border-color: #5624d0;
             box-shadow: 0 0 0 3px rgba(86, 36, 208, 0.1);
-        }
-
-        .search-icon {
-            position: absolute;
-            left: 1rem;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #6a6f73;
-            font-size: 1.1rem;
-            pointer-events: none;
         }
 
         /* Pagination */
@@ -1081,10 +1082,10 @@ while ($row = $certificates_result->fetch_assoc()) {
     <div class="dashboard-header">
         <h1>Admin Dashboard</h1>
         <div class="header-actions">
-            <a href="view_database.php" class="btn btn-primary" style="margin-right: 1rem;">View Database</a>
-            <a href="test_certificate.php" class="btn btn-primary" style="margin-right: 1rem;">Test Certificate</a>
-            <span>Welcome, <?php echo htmlspecialchars($_SESSION['admin_name'] ?? $_SESSION['admin_email']); ?></span>
-            <a href="logout.php" class="btn btn-secondary">Logout</a>
+            <div style="display: flex; align-items: center; gap: 1rem; margin-left: auto;">
+                <span>Welcome, <?php echo htmlspecialchars($_SESSION['admin_name'] ?? $_SESSION['admin_email']); ?></span>
+                <a href="logout.php" class="btn btn-secondary">Logout</a>
+            </div>
         </div>
     </div>
 
@@ -1152,7 +1153,6 @@ while ($row = $certificates_result->fetch_assoc()) {
                     </div>
 
                     <button type="button" onclick="showPreview()" class="btn btn-primary">Preview Certificate</button>
-                    <a href="test_certificate.php" class="btn btn-secondary" style="margin-top: 1rem; display: inline-block;">Quick Test Certificate</a>
                 </form>
             </div>
 
@@ -1169,7 +1169,6 @@ while ($row = $certificates_result->fetch_assoc()) {
                     <!-- Search Box -->
                     <div class="search-container">
                         <div class="search-box">
-                            <span class="search-icon">🔍</span>
                             <input type="text" id="searchRecent" placeholder="Search by ID, name, email, course..." onkeyup="filterAndPaginate('recent', this.value)">
                         </div>
                     </div>
@@ -1188,7 +1187,6 @@ while ($row = $certificates_result->fetch_assoc()) {
                             </thead>
                             <tbody id="recentTableBody">
                                 <?php 
-                                $recent_certificates = array_slice($certificates, 0, 10);
                                 foreach ($recent_certificates as $cert): 
                                 ?>
                                     <tr data-search="<?php echo strtolower(htmlspecialchars($cert['certificate_id'] . ' ' . $cert['student_name'] . ' ' . ($cert['student_email'] ?? '') . ' ' . ($cert['student_phone'] ?? '') . ' ' . $cert['course_name'])); ?>">
@@ -1220,7 +1218,6 @@ while ($row = $certificates_result->fetch_assoc()) {
                     <!-- Mobile Cards View -->
                     <div class="certificates-cards mobile-view" id="recentCardsContainer">
                         <?php 
-                        $recent_certificates = array_slice($certificates, 0, 10);
                         foreach ($recent_certificates as $cert): 
                         ?>
                             <div class="certificate-card" data-search="<?php echo strtolower(htmlspecialchars($cert['certificate_id'] . ' ' . $cert['student_name'] . ' ' . ($cert['student_email'] ?? '') . ' ' . ($cert['student_phone'] ?? '') . ' ' . $cert['course_name'])); ?>">
@@ -1274,7 +1271,6 @@ while ($row = $certificates_result->fetch_assoc()) {
                 <!-- Search Box -->
                 <div class="search-container">
                     <div class="search-box">
-                        <span class="search-icon">🔍</span>
                         <input type="text" id="searchAll" placeholder="Search by ID, name, email, course..." onkeyup="filterAndPaginate('all', this.value)">
                     </div>
                 </div>
@@ -1532,6 +1528,24 @@ while ($row = $certificates_result->fetch_assoc()) {
             // Initialize pagination
             initializePagination('recent');
             initializePagination('all');
+            
+            // Handle window resize to update pagination visibility
+            let resizeTimer;
+            window.addEventListener('resize', function() {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(function() {
+                    const isRecent = filteredDataRecent.length > 0;
+                    const isAll = filteredDataAll.length > 0;
+                    if (isRecent) {
+                        const currentPage = currentPageRecent;
+                        showPage('recent', currentPage);
+                    }
+                    if (isAll) {
+                        const currentPage = currentPageAll;
+                        showPage('all', currentPage);
+                    }
+                }, 250);
+            });
         });
 
         function initializePagination(type) {
@@ -1676,8 +1690,15 @@ while ($row = $certificates_result->fetch_assoc()) {
                 </div>
             `;
 
-            if (paginationDesktop) paginationDesktop.innerHTML = paginationHTML;
-            if (paginationMobile) paginationMobile.innerHTML = paginationHTML;
+            // Only render in visible container based on screen size
+            const isMobile = window.innerWidth <= 768;
+            if (isMobile && paginationMobile) {
+                paginationMobile.innerHTML = paginationHTML;
+                if (paginationDesktop) paginationDesktop.innerHTML = '';
+            } else if (!isMobile && paginationDesktop) {
+                paginationDesktop.innerHTML = paginationHTML;
+                if (paginationMobile) paginationMobile.innerHTML = '';
+            }
         }
 
         function generatePageNumbers(type, totalPages, currentPage) {

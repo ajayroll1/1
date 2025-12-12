@@ -8,8 +8,8 @@
       "args": [],
       "stopAtEntry": false,
       "externalConsole": true,
-      "cwd": "c:/xampp/htdocs/certificates-creatation-web-app",
-      "program": "c:/xampp/htdocs/certificates-creatation-web-app/build/Debug/outDebug",
+      "cwd": "c:/xampp/htdocs/1",
+      "program": "c:/xampp/htdocs/1/build/Debug/outDebug",
       "MIMode": "gdb",
       "miDebuggerPath": "gdb",
       "setupCommands": [
